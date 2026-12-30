@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-title" content="OMV-DSHB" />
+  <meta name="theme-color" content="#0b0e13" />
+  <title>OMV-DSHB · iPhone 16</title>
+  <style>
+    :root {
+      --bg: #0b0e13;
+      --surface: #121720;
+      --surface-2: #181f2b;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f0f6fc;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --bad: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px 14px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 460px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 12px; font-weight: 600; color: var(--text);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+    .dot.ok { background: var(--ok); }
+    .dot.bad { background: var(--bad); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .hero {
+      background: linear-gradient(160deg, #151e2c 0%, #10151d 100%);
+      border-color: rgba(88, 166, 255, 0.25);
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .metric {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .metric .k { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .metric .v { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    button, a.btn {
+      appearance: none; border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; font-size: 13px; font-weight: 600;
+      color: var(--text); background: var(--surface-2); text-decoration: none;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    a.primary { background: var(--accent); color: #06101c; border-color: transparent; flex: 1; }
+    h2 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .service {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 11px;
+    }
+    .service .name { font-size: 13px; font-weight: 600; }
+    .service .state { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .item {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; font-size: 13px;
+    }
+    .item.done span { text-decoration: line-through; color: var(--muted); }
+    .tag { margin-left: auto; font-size: 11px; color: var(--accent); }
+    .progress-wrap { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+    .progress-bar { height: 100%; width: 0%; background: var(--ok); transition: width 0.25s ease; }
+    .todo-form { display: flex; gap: 8px; margin-top: 8px; }
+    input {
+      flex: 1; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px;
+    }
+    dialog {
+      width: min(420px, 92vw); border: 1px solid var(--border); border-radius: 18px;
+      background: var(--surface); color: var(--text); padding: 16px;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field label { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <div class="title">OMV-DSHB</div>
+        <div class="sub" id="clock">Cargando...</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="pill" id="tsPill" type="button">
+          <span class="dot" id="tsDot"></span>
+          <span id="tsText">Tailscale</span>
+        </button>
+        <button type="button" id="openSettings">Ajustes</button>
+      </div>
+    </div>
+
+    <section class="card hero">
+      <div class="row">
+        <div>
+          <div class="sub">Servidor principal</div>
+          <div style="font-size:16px;font-weight:700;">OpenMediaVault (OMB)</div>
+        </div>
+        <span class="pill" id="sourceTag">ESPERANDO</span>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="k">CPU</div><div class="v" id="mCpu">--</div></div>
+        <div class="metric"><div class="k">RAM</div><div class="v" id="mRam">--</div></div>
+        <div class="metric"><div class="k">Disco</div><div class="v" id="mDisk">--</div></div>
+      </div>
+      <div class="actions">
+        <a class="btn primary" id="ombLink" href="http://100.102.68.26/" target="_blank" rel="noopener">Abrir OMB</a>
+        <button type="button" id="refreshBtn">Actualizar</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Nextcloud &amp; Servicios Activos</h2>
+      <div class="grid2">
+        <div class="service"><div class="name">Nextcloud</div><div class="state" id="ncState">Cuota: --</div></div>
+        <div class="service"><div class="name">Contenedores</div><div class="state" id="svcState">Activos: --</div></div>
+        <div class="service"><div class="name">Immich / Media</div><div class="state">Respaldo y streaming</div></div>
+        <div class="service"><div class="name">Portainer / VPN</div><div class="state">Tailscale 100.102.68.26</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Correos Prioritarios (Google)</h2>
+      <div class="list" id="mailList">
+        <div class="item"><span>Comité / Tesis DAU</span><span class="tag">Personal</span></div>
+        <div class="item"><span>Avisos CFE / JAPAC</span><span class="tag">Servicios</span></div>
+        <div class="item"><span>Revisiones de código</span><span class="tag">GitHub</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Pendientes &amp; Progreso</h2>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="list" id="todoList"></div>
+      <form class="todo-form" id="todoForm">
+        <input id="todoInput" placeholder="Agregar pendiente..." required />
+        <button type="submit">Añadir</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Calendario Próximo</h2>
+      <div class="list">
+        <div class="item"><span>Revisión de avance y tutoría</span><span class="tag">Hoy</span></div>
+        <div class="item"><span>Bloque de docencia / instalaciones</span><span class="tag">Mañana</span></div>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="settingsDialog">
+    <form method="dialog" id="settingsForm">
+      <h2 style="margin-bottom:12px;">Configuración local</h2>
+      <div class="field">
+        <label for="cfgOmbUrl">URL de acceso a OMB</label>
+        <input id="cfgOmbUrl" type="url" required />
+      </div>
+      <div class="field">
+        <label for="cfgStatusUrl">Endpoint JSON (status.json)</label>
+        <input id="cfgStatusUrl" type="url" required />
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn primary">Guardar</button>
+        <button type="button" id="closeSettings">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const DEFAULTS = {
+      ombUrl: "http://100.102.68.26/",
+      statusUrl: "http://100.102.68.26:8088/status.json"
+    };
+    let inflightId = 0;
+
+    function isSafeHttpUrl(raw) {
+      try {
+        const u = new URL(raw);
+        return u.protocol === "http:" || u.protocol === "https:";
+      } catch {
+        return false;
+      }
+    }
+
+    function getCfg() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem("omv_dshb_cfg") || "{}");
+        return {
+          ombUrl: isSafeHttpUrl(parsed.ombUrl) ? parsed.ombUrl : DEFAULTS.ombUrl,
+          statusUrl: isSafeHttpUrl(parsed.statusUrl) ? parsed.statusUrl : DEFAULTS.statusUrl
+        };
+      } catch {
+        return { ...DEFAULTS };
+      }
+    }
+
+    function setClock() {
+      const now = new Date();
+      document.getElementById("clock").textContent = now.toLocaleString("es-MX", {
+        weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    async function loadTelemetry() {
+      const reqId = ++inflightId;
+      const cfg = getCfg();
+      document.getElementById("ombLink").href = cfg.ombUrl;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      const mixedContent = location.protocol === "https:" && cfg.statusUrl.startsWith("http:");
+
+      try {
+        const res = await fetch(cfg.statusUrl, { cache: "no-store", signal: controller.signal });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const d = await res.json();
+        if (reqId !== inflightId) return;
+
+        document.getElementById("mCpu").textContent = d.omb?.cpu ?? "--";
+        document.getElementById("mRam").textContent = d.omb?.ram ?? "--";
+        document.getElementById("mDisk").textContent = d.omb?.disk ?? "--";
+        document.getElementById("ncState").textContent = d.nextcloud?.online
+          ? `En línea · ${d.nextcloud.quotaUsed || "OK"}`
+          : "Sin conexión";
+        document.getElementById("svcState").textContent = `Activos: ${d.servicesActive ?? 0}`;
+
+        const tsOk = Boolean(d.tailscale?.connected);
+        document.getElementById("tsDot").className = "dot " + (tsOk ? "ok" : "bad");
+        document.getElementById("tsText").textContent = tsOk ? `TS ${d.tailscale?.pingMs ?? ""}ms` : "TS off";
+        document.getElementById("sourceTag").textContent = "EN VIVO";
+      } catch {
+        if (reqId !== inflightId) return;
+        document.getElementById("tsDot").className = "dot bad";
+        document.getElementById("tsText").textContent = mixedContent ? "Bloqueo HTTPS→HTTP" : "TS sin enlace";
+        document.getElementById("sourceTag").textContent = mixedContent ? "MIXED CONTENT" : "SIN JSON";
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function getTodos() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem("omv_dshb_todos") || "null");
+        if (Array.isArray(parsed)) return parsed;
+      } catch {}
+      return [
+        { id: 1, text: "Verificar status.json en 100.102.68.26:8088", done: false },
+        { id: 2, text: "Validar widget Scriptable en iPhone 16", done: false }
+      ];
+    }
+
+    function renderTodos() {
+      const todos = getTodos();
+      const list = document.getElementById("todoList");
+      list.replaceChildren();
+
+      todos.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "item" + (item.done ? " done" : "");
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = Boolean(item.done);
+        cb.addEventListener("change", () => {
+          const next = getTodos().map((t) => (t.id === item.id ? { ...t, done: cb.checked } : t));
+          localStorage.setItem("omv_dshb_todos", JSON.stringify(next));
+          renderTodos();
+        });
+
+        const span = document.createElement("span");
+        span.textContent = String(item.text || "");
+
+        row.append(cb, span);
+        list.appendChild(row);
+      });
+
+      const pct = todos.length ? Math.round((todos.filter((t) => t.done).length / todos.length) * 100) : 0;
+      document.getElementById("progressBar").style.width = pct + "%";
+    }
+
+    document.getElementById("todoForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("todoInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const next = [...getTodos(), { id: Date.now(), text, done: false }];
+      localStorage.setItem("omv_dshb_todos", JSON.stringify(next));
+      input.value = "";
+      renderTodos();
+    });
+
+    const dialog = document.getElementById("settingsDialog");
+    document.getElementById("openSettings").addEventListener("click", () => {
+      const cfg = getCfg();
+      document.getElementById("cfgOmbUrl").value = cfg.ombUrl;
+      document.getElementById("cfgStatusUrl").value = cfg.statusUrl;
+      dialog.showModal();
+    });
+    document.getElementById("closeSettings").addEventListener("click", () => dialog.close());
+    document.getElementById("settingsForm").addEventListener("submit", () => {
+      const ombUrl = document.getElementById("cfgOmbUrl").value.trim();
+      const statusUrl = document.getElementById("cfgStatusUrl").value.trim();
+      localStorage.setItem("omv_dshb_cfg", JSON.stringify({
+        ombUrl: isSafeHttpUrl(ombUrl) ? ombUrl : DEFAULTS.ombUrl,
+        statusUrl: isSafeHttpUrl(statusUrl) ? statusUrl : DEFAULTS.statusUrl
+      }));
+      loadTelemetry();
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", loadTelemetry);
+
+    setClock();
+    setInterval(setClock, 30000);
+    renderTodos();
+    loadTelemetry();
+  </script>
+</body>
+</html>
